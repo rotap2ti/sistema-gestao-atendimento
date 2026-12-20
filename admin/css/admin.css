@@ -1,0 +1,8 @@
+.rpsga-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; margin: 20px 0; }
+.rpsga-card { background: #fff; border: 1px solid #dcdcde; border-radius: 6px; padding: 16px; display: flex; flex-direction: column; gap: 6px; }
+.rpsga-card-label { color: #50575e; font-size: 13px; }
+.rpsga-card-value { font-size: 32px; line-height: 1; }
+.rpsga-media-field { display: flex; align-items: center; gap: 10px; }
+.rpsga-media-preview { max-width: 120px; max-height: 80px; border: 1px solid #dcdcde; background: #f6f7f7; }
+
+.rpsga-inline-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 16px; }

@@ -1,0 +1,66 @@
+/* Painel eletrônico: tela cheia, proporção 15% / 75% / 10% da altura. Unidades em vh/vw. */
+:root { --bg: #0b1f3a; --accent: #ffc107; --tbg: #0b3d91; --tcolor: #fff; --tpx: 32; --gap: 160; --header-bg: #102a4c; --header-color:#fff; --clock-color:#fff; --date-color:#dbeafe; --frame-bg:#132c4b; --frame-radius:0px; --frame-gap:0px; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+
+.sgp { display: grid; grid-template-rows: 15vh 75vh 10vh; grid-template-columns: minmax(0, 100vw); width: 100vw; height: 100vh; overflow: hidden; }
+.sgp > * { min-width: 0; min-height: 0; overflow: hidden; }
+
+/* Cabeçalho 15% */
+.sgp-header { display: flex; align-items: center; justify-content: space-between; padding: 0 2vw; background: var(--header-bg); color:var(--header-color); min-height: 0; overflow: hidden; }
+.sgp-header-text { flex: 0 1 80%; max-width: 80%; max-height: 14vh; overflow: hidden; font-size: 3.6vh; line-height: 1.2; }
+.sgp-header-text p { margin: 0; }
+.sgp-clock { flex: 0 0 auto; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sgp-time { font-size: 7vh; font-weight: 700; line-height: 1.05; color:var(--clock-color); }
+.sgp-date { font-size: 3.6vh; opacity: .9; color:var(--date-color); }
+
+/* Corpo 75%: 70% mídia / 30% chamadas */
+.sgp-body { display: grid; grid-template-columns: 70% 30%; min-height: 0; min-width: 0; }
+.sgp-media { position: relative; overflow: hidden; background: var(--frame-bg); border-radius:var(--frame-radius); margin:var(--frame-gap); min-width: 0; min-height: 0; }
+.sgp-media video, .sgp-media img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+.sgp-media [hidden] { display: none !important; }
+.sgp-text { position: absolute; top: 0; left: 0; right: 0; bottom: 0; padding: 4vh 3vw; overflow: hidden; background: var(--bg); font-size: 4vh; line-height: 1.35; }
+
+/* Chamada em destaque (substitui o vídeo temporariamente) */
+.sgp-hero { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: var(--bg); padding: 2vh 2vw; }
+.sgp-hero > div, .sgp-last > div { width: 100%; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+.sgp-hero-code, .sgp-last-code { text-overflow: clip !important; }   /* código: nunca com reticências */
+.sgp-hero-label { font-size: 5vh; text-transform: uppercase; letter-spacing: .3em; opacity: .85; }
+.sgp-hero-code { font-size: 28vh; font-weight: 800; line-height: 1; color: var(--accent); animation: sgp-pulse 1.2s ease-in-out infinite; }
+.sgp-hero-counter { font-size: 12vh; font-weight: 700; margin-top: 2vh; }
+.sgp-hero-dept { font-size: 5vh; opacity: .9; }
+.sgp-hero-name { font-size: 6vh; margin-top: 2vh; }
+@keyframes sgp-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+
+/* Coluna de chamadas */
+.sgp-calls { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--frame-bg); border-radius:var(--frame-radius); margin:var(--frame-gap); border-left: .4vh solid rgba(255, 255, 255, .15); }
+.sgp-last { flex: 0 0 46%; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; background: var(--accent); color: #111; padding: 1vh 1vw; overflow: hidden; }
+.sgp-last-label { font-size: 3vh; text-transform: uppercase; letter-spacing: .15em; }
+.sgp-last-code { font-size: 15vh; font-weight: 800; line-height: 1.05; }
+.sgp-last-counter { font-size: 6vh; font-weight: 700; }
+.sgp-last-dept { font-size: 3.2vh; }
+.sgp-last-meta { font-size: 3vh; opacity: .8; }
+.sgp-history { flex: 1 1 auto; list-style: none; margin: 0; padding: 1vh 1.2vw; overflow: hidden; min-height: 0; }
+.sgp-history li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 1vw; align-items: baseline; padding: .8vh 0; border-bottom: 1px solid rgba(255, 255, 255, .15); font-size: 4.4vh; opacity: .88; }
+.sgp-history li > div { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sgp-history li .code { font-weight: 700; overflow: visible; text-overflow: clip; padding-right: 1.2vw; }   /* o código da senha nunca é truncado */
+.sgp-history li .where { text-align: right; }
+.sgp-history li .sub { grid-column: 1 / -1; font-size: 2.6vh; opacity: .75; }
+
+/* Rodapé 10%: faixa de mensagens */
+.sgp-footer { min-height: 0; min-width: 0; overflow: hidden; }
+.sgp-ticker { height: 100%; width: 100%; min-width: 0; overflow: hidden; display: flex; align-items: center; background: var(--tbg); color: var(--tcolor); font-size: calc(var(--tpx) / 1080 * 100vh); }
+.sgp-track { display: inline-flex; align-items: center; white-space: nowrap; will-change: transform; transform: translateX(100vw); animation: sgp-scroll var(--dur, 30s) linear infinite; }
+.sgp-msg { display: inline-block; padding-right: calc(var(--gap) / 1080 * 100vh); }
+.sgp-msg p { display: inline; margin: 0; }
+.sgp-msg.priority { font-weight: 800; color: var(--accent); }
+@keyframes sgp-scroll { from { transform: translateX(100vw); } to { transform: translateX(-100%); } }
+
+/* Botão discreto para liberar áudio/tela cheia (políticas de autoplay dos navegadores) */
+.sgp-start { position: fixed; right: 1vw; bottom: 11vh; z-index: 10; padding: 1vh 1.5vw; font-size: 2.2vh; border: 0; border-radius: .6vh; background: rgba(255, 255, 255, .85); color: #000; cursor: pointer; opacity: .9; }
+.sgp-start[hidden] { display: none; }
+
+/* Reforço visual da chamada: a borda da tela pisca por alguns segundos. */
+body.sgp-flash::after { content: ""; position: fixed; inset: 0; z-index: 9999; pointer-events: none; border: 2.2vh solid var(--accent, #ffcc00); animation: sgp-flash 0.7s ease-in-out 6; }
+@keyframes sgp-flash { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { body.sgp-flash::after { animation: none; opacity: 1; } }

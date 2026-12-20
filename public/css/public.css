@@ -1,0 +1,32 @@
+/* Interfaces públicas do RPSGA (totem e atendente). Escopo: .rpsga-app */
+.rpsga-app { max-width: 1100px; margin: 0 auto; padding: 16px; font-family: inherit; }
+.rpsga-app .rpsga-logo { max-height: 90px; margin-bottom: 8px; }
+.rpsga-app .rpsga-title { font-size: 2rem; }
+.rpsga-app .rpsga-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+.rpsga-app .rpsga-big-btn { min-height: 120px; font-size: 1.6rem; padding: 20px; white-space: normal; }
+.rpsga-app .rpsga-code { font-size: 5rem; font-weight: 800; letter-spacing: 4px; line-height: 1.1; }
+.rpsga-app .rpsga-name { max-width: 600px; margin: 0 auto; }
+.rpsga-attendant .rpsga-current .rpsga-code { font-size: 3.5rem; }
+
+/* Comprovante: invisível na tela; só ele aparece na impressão. */
+.rpsga-slip { display: none; }
+@media print {
+	body.rpsga-printing * { visibility: hidden !important; }
+	body.rpsga-printing .rpsga-slip, body.rpsga-printing .rpsga-slip * { visibility: visible !important; }
+	body.rpsga-printing .rpsga-slip {
+		display: block; position: absolute; left: 0; top: 0;
+		width: var(--rpsga-paper, 80mm); padding: 4mm; text-align: center;
+		font-family: monospace; color: #000; background: #fff;
+	}
+	.rpsga-slip .rpsga-slip-inst { font-size: 14pt; font-weight: 700; }
+	.rpsga-slip .rpsga-slip-code { font-size: 36pt; font-weight: 800; margin: 4mm 0; }
+	.rpsga-slip .rpsga-slip-date, .rpsga-slip .rpsga-slip-foot { font-size: 9pt; margin-top: 2mm; }
+	@page { margin: 0; }
+}
+
+.rpsga-app .rpsga-keyboard { max-width: 760px; margin: 1.25rem auto 0; display: flex; flex-direction: column; gap: .5rem; user-select: none; }
+.rpsga-app .rpsga-key-row { display: flex; justify-content: center; gap: .4rem; }
+.rpsga-app .rpsga-key { min-width: 3.2rem; min-height: 3.6rem; font-size: 1.4rem; font-weight: 600; touch-action: manipulation; }
+.rpsga-app .rpsga-key-wide { min-width: 6rem; }
+.rpsga-app .rpsga-key-space { min-width: 18rem; }
+@media (max-width: 600px) { .rpsga-app .rpsga-key { min-width: 0; flex: 1 1 0; padding: 0; min-height: 3rem; font-size: 1.15rem; } .rpsga-app .rpsga-key-space { flex: 4 1 0; } }
