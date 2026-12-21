@@ -191,12 +191,13 @@ class RPSGA_Admin {
 		$map = self::entities();
 		self::guard( $map[ $entity ][1] );
 		$crud  = $map[ $entity ][0];
-		$slug  = isset( $_GET['page'] ) && 'rpsga-configuration' === sanitize_key( wp_unslash( $_GET['page'] ) ) ? 'rpsga-configuration' : 'rpsga-' . $entity;
+		// CRUD links always retain the selected tab, including legacy submenu URLs.
+		$slug  = 'rpsga-configuration';
 		// phpcs:disable WordPress.Security.NonceVerification
 		$mode  = isset( $_GET['rpsga_mode'] ) ? sanitize_key( wp_unslash( $_GET['rpsga_mode'] ) ) : 'list';
 		$id    = isset( $_GET['id'] ) ? absint( $_GET['id'] ) : 0;
 		$notice = isset( $_GET['rpsga_notice'] ) ? sanitize_text_field( wp_unslash( $_GET['rpsga_notice'] ) ) : '';
-		$error  = isset( $_GET['rpsga_error'] ) ? sanitize_text_field( rawurldecode( wp_unslash( $_GET['rpsga_error'] ) ) ) : '';
+		$error  = self::consume_error();
 		// phpcs:enable
 		$row = ( 'edit' === $mode && $id ) ? $crud::find( $id ) : null;
 		if ( $row && ! $crud::can_manage( $row ) ) {
@@ -272,7 +273,7 @@ class RPSGA_Admin {
 		self::guard( 'rpsga_manage_settings' ); check_admin_referer( 'rpsga_panel_settings_import' );
 		$file = $_FILES['settings_file'] ?? array(); $data = ( ! empty($file['tmp_name']) && UPLOAD_ERR_OK === (int) $file['error'] ) ? json_decode( (string) file_get_contents( $file['tmp_name'] ), true ) : null;
 		if ( ! is_array($data) ) { self::back('rpsga-settings', array('tab'=>'panel','rpsga_error'=>rawurlencode( __( 'Arquivo JSON inválido.', 'rpsga' ) ))); }
-		foreach ( RPSGA_Settings::definitions() as $key => $def ) { if ( 'panel' === $def[2] && array_key_exists($key,$data) ) { RPSGA_Settings::set($key,$data[$key]); } }
+		foreach ( RPSGA_Settings::definitions() as $key => $def ) { if ( 'panel' === $def[2] && array_key_exists($key,$data) && ( is_scalar($data[$key]) || null === $data[$key] ) ) { $value = RPSGA_Settings::sanitize( $key, $data[$key] ); if ( null !== $value ) { RPSGA_Settings::set($key,$value); } } }
 		self::back('rpsga-settings', array('tab'=>'panel','updated'=>'1'));
 	}
 

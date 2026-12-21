@@ -361,6 +361,19 @@ class RPSGA_Telegram {
 				'allowed_updates' => array( 'message', 'callback_query' ),
 			)
 		);
+		if ( $ok ) {
+			$ws_url = trim( (string) RPSGA_Settings::get( 'websocket_url' ) );
+			$parts = '' !== $ws_url ? wp_parse_url( $ws_url ) : false;
+			if ( is_array( $parts ) && in_array( strtolower( (string) ( $parts['scheme'] ?? '' ) ), array( 'ws', 'wss' ), true ) && ! empty( $parts['host'] ) ) {
+				$scheme = 'wss' === strtolower( $parts['scheme'] ) ? 'https' : 'http';
+				$base = $scheme . '://' . $parts['host'] . ( empty( $parts['port'] ) ? '' : ':' . (int) $parts['port'] ) . rtrim( (string) ( $parts['path'] ?? '' ), '/' );
+				if ( '' === (string) RPSGA_Settings::get( 'websocket_publish_url' ) ) { RPSGA_Settings::set( 'websocket_publish_url', $base . '/publish' ); }
+				if ( '' === (string) RPSGA_Settings::get( 'websocket_secret' ) ) {
+					$ws_secret = wp_generate_password( 40, false );
+					if ( RPSGA_Settings::set( 'websocket_secret', $ws_secret ) ) { set_transient( 'rpsga_ws_secret_once_' . get_current_user_id(), $ws_secret, 5 * MINUTE_IN_SECONDS ); }
+				}
+			}
+		}
 		RPSGA_Audit::log( 'telegram_webhook_set', 'settings', 0, null, array( 'ok' => $ok ) );
 		return array( $ok, $ok ? __( 'Webhook registrado.', 'rpsga' ) : __( 'O Telegram recusou o registro: ', 'rpsga' ) . $resp );
 	}

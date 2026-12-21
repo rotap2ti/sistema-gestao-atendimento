@@ -251,6 +251,8 @@ $labels = array(
 			<div class="notice notice-<?php echo 'ok' === $tg_state ? 'success' : 'error'; ?> inline"><p><?php echo esc_html( $tg_msg ); ?></p></div>
 		<?php endif; ?>
 		<p><?php esc_html_e( 'Salve o token e o usuário do bot e depois registre o webhook (exige site em HTTPS). O link "Receber avisos no Telegram" aparece na consulta de senha quando tudo está configurado. As mensagens levam apenas código da senha, guichê e posição na fila.', 'rpsga' ); ?></p>
+		<p class="description"><?php esc_html_e( 'Se a URL do WebSocket estiver preenchida, ao registrar o webhook o WordPress deriva a URL HTTP /publish e gera um segredo quando ainda não existem. Copie esse segredo para RPSGA_WS_SECRET no servidor WebSocket e reinicie o serviço; o WordPress não consegue alterar a configuração de outro servidor.', 'rpsga' ); ?></p>
+		<?php $ws_secret_once = (string) get_transient( 'rpsga_ws_secret_once_' . get_current_user_id() ); if ( '' !== $ws_secret_once ) : delete_transient( 'rpsga_ws_secret_once_' . get_current_user_id() ); ?><div class="notice notice-warning inline"><p><?php esc_html_e( 'Segredo WebSocket gerado. Copie agora para RPSGA_WS_SECRET no servidor WebSocket; ele será mostrado apenas nesta vez:', 'rpsga' ); ?> <code><?php echo esc_html( $ws_secret_once ); ?></code></p></div><?php endif; ?>
 		<p><?php echo esc_html( RPSGA_Telegram_Lib::status() ); ?></p>
 		<p><strong><?php echo esc_html( RPSGA_Telegram::enabled() ? __( 'Situação: ativo.', 'rpsga' ) : __( 'Situação: inativo (falta token, usuário do bot ou webhook).', 'rpsga' ) ); ?></strong></p>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">

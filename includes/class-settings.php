@@ -217,6 +217,11 @@ class RPSGA_Settings {
 			case 'color':
 				return sanitize_hex_color( (string) $value ) ?: (string) $defs[ $key ][0];
 			case 'url':
+				if ( 'websocket_url' === $key ) {
+					$protocols = function_exists( 'wp_allowed_protocols' ) ? wp_allowed_protocols() : array( 'http', 'https' );
+					$protocols = array_merge( $protocols, array( 'ws', 'wss' ) );
+					return esc_url_raw( (string) $value, $protocols );
+				}
 				return esc_url_raw( (string) $value );
 			case 'html':
 				return wp_kses_post( (string) $value );
