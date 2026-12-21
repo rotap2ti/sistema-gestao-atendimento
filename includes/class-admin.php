@@ -68,7 +68,6 @@ class RPSGA_Admin {
 			'rpsga-tickets'     => array( __( 'Senhas', 'rpsga' ), 'rpsga_issue_ticket', 'page_tickets' ),
 			'rpsga-queues'      => array( __( 'Filas', 'rpsga' ), 'rpsga_manage_queue', 'page_queues' ),
 			'rpsga-categories'  => array( __( 'Categorias', 'rpsga' ), 'rpsga_manage_unit', 'page_categories' ),
-			'rpsga-panels'      => array( __( 'Painéis eletrônicos', 'rpsga' ), 'rpsga_manage_unit', 'page_panels' ),
 			'rpsga-reports'     => array( __( 'Relatórios', 'rpsga' ), 'rpsga_view_reports', 'page_reports' ),
 			'rpsga-audit'       => array( __( 'Auditoria', 'rpsga' ), 'rpsga_view_audit', 'page_audit' ),
 			'rpsga-appointments' => array( __( 'Agendamentos', 'rpsga' ), 'rpsga_issue_ticket', 'page_appointments' ),
@@ -81,8 +80,8 @@ class RPSGA_Admin {
 	}
 
 	public static function page_configuration(): void {
-		$tabs = array( 'units' => __( 'Unidades', 'rpsga' ), 'departments' => __( 'Departamentos', 'rpsga' ), 'counters' => __( 'Guichês', 'rpsga' ), 'attendants' => __( 'Atendentes', 'rpsga' ), 'media' => __( 'Mídias', 'rpsga' ), 'messages' => __( 'Mensagens', 'rpsga' ) );
-		$legacy_entities = array( 'rpsga-units' => 'units', 'rpsga-departments' => 'departments', 'rpsga-counters' => 'counters', 'rpsga-attendants' => 'attendants', 'rpsga-media' => 'media', 'rpsga-messages' => 'messages' );
+		$tabs = array( 'units' => __( 'Unidades', 'rpsga' ), 'departments' => __( 'Departamentos', 'rpsga' ), 'counters' => __( 'Guichês', 'rpsga' ), 'attendants' => __( 'Atendentes', 'rpsga' ), 'panels' => __( 'Painéis eletrônicos', 'rpsga' ), 'media' => __( 'Mídias', 'rpsga' ), 'messages' => __( 'Mensagens', 'rpsga' ) );
+		$legacy_entities = array( 'rpsga-units' => 'units', 'rpsga-departments' => 'departments', 'rpsga-counters' => 'counters', 'rpsga-attendants' => 'attendants', 'rpsga-panels' => 'panels', 'rpsga-media' => 'media', 'rpsga-messages' => 'messages' );
 		$page_slug = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
 		$entity = isset( $_GET['entity'] ) ? sanitize_key( wp_unslash( $_GET['entity'] ) ) : ( $legacy_entities[ $page_slug ] ?? 'units' );
 		if ( ! isset( $tabs[ $entity ] ) ) { $entity = 'units'; }
@@ -116,7 +115,7 @@ class RPSGA_Admin {
 				array( __CLASS__, $page[2] )
 			);
 		}
-		foreach ( array_keys( array( 'rpsga-units' => 1, 'rpsga-departments' => 1, 'rpsga-counters' => 1, 'rpsga-attendants' => 1, 'rpsga-media' => 1, 'rpsga-messages' => 1 ) ) as $legacy ) {
+		foreach ( array_keys( array( 'rpsga-units' => 1, 'rpsga-departments' => 1, 'rpsga-counters' => 1, 'rpsga-attendants' => 1, 'rpsga-panels' => 1, 'rpsga-media' => 1, 'rpsga-messages' => 1 ) ) as $legacy ) {
 			self::$hooks[ $legacy ] = add_submenu_page( null, '', '', 'read', $legacy, array( __CLASS__, 'page_configuration' ) );
 		}
 	}
@@ -555,7 +554,7 @@ class RPSGA_Admin {
 			set_transient( 'rpsga_error_' . get_current_user_id(), sanitize_text_field( $message ), MINUTE_IN_SECONDS );
 			$args['rpsga_error'] = 'notice';
 		}
-		$unified = array( 'units', 'departments', 'counters', 'media', 'messages' );
+		$unified = array( 'units', 'departments', 'counters', 'panels', 'media', 'messages' );
 		foreach ( $unified as $entity ) {
 			if ( 'rpsga-' . $entity === $page ) {
 				$page = 'rpsga-configuration';
