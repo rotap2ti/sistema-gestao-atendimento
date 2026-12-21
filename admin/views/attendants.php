@@ -52,6 +52,7 @@ $names     = static function ( array $ids, array $map ): string {
 		$scope     = $edit_id ? RPSGA_Auth::scope( $edit_id ) : array( 'units' => array(), 'departments' => array(), 'counters' => array() );
 		$edit_user = $edit_id ? get_userdata( $edit_id ) : false;
 		$cur_role  = $edit_user ? ( array_values( array_intersect( array_keys( $roles ), (array) $edit_user->roles ) )[0] ?? 'rpsga_attendant' ) : 'rpsga_attendant';
+		$chat_id = $edit_user ? RPSGA_Telegram_Staff::chat_id( $edit_id ) : '';
 		?>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="rpsga_user_save">
@@ -74,6 +75,7 @@ $names     = static function ( array $ids, array $map ): string {
 						<?php endif; ?>
 					</td>
 				</tr>
+				<tr><th scope="row"><label for="rpsga_chat_id"><?php esc_html_e( 'Chat ID do Telegram', 'rpsga' ); ?></label></th><td><input type="text" inputmode="numeric" class="regular-text" id="rpsga_chat_id" name="chat_id" value="<?php echo esc_attr( $chat_id ); ?>"><p class="description"><?php esc_html_e( 'Opcional. Permite vincular o Telegram manualmente, separado do usuário do bot configurado em Configurações. Deixe vazio para desvincular.', 'rpsga' ); ?></p></td></tr>
 				<tr>
 					<th scope="row"><label for="rpsga_role"><?php esc_html_e( 'Perfil', 'rpsga' ); ?></label></th>
 					<td>

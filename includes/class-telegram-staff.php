@@ -67,6 +67,22 @@ class RPSGA_Telegram_Staff {
 		RPSGA_Audit::log( 'staff_telegram_unlinked', 'user', $user_id, null, null );
 	}
 
+	/** Define um chat ID manualmente, mantendo o mesmo armazenamento protegido do vínculo pelo bot. */
+	public static function set_chat_id( int $user_id, string $chat_id ): ?string {
+		$chat_id = trim( $chat_id );
+		if ( '' === $chat_id ) { self::unlink( $user_id ); return null; }
+		if ( ! preg_match( '/^-?[0-9]{1,20}$/', $chat_id ) ) { return __( 'Informe um chat_id numérico válido.', 'rpsga' ); }
+		$other = self::user_for_chat( $chat_id );
+		if ( $other && $other !== $user_id ) { return __( 'Este chat_id já está vinculado a outro atendente.', 'rpsga' ); }
+		update_user_meta( $user_id, self::META_HASH, hash( 'sha256', $chat_id ) );
+		update_user_meta( $user_id, self::META_ENC, RPSGA_Crypto::encrypt( $chat_id ) );
+		return null;
+	}
+
+	public static function chat_id( int $user_id ): string {
+		return RPSGA_Crypto::decrypt( (string) get_user_meta( $user_id, self::META_ENC, true ) );
+	}
+
 	public static function is_linked( int $user_id ): bool {
 		return '' !== (string) get_user_meta( $user_id, self::META_HASH, true );
 	}

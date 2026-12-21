@@ -364,4 +364,11 @@ class RPSGA_Telegram {
 		RPSGA_Audit::log( 'telegram_webhook_set', 'settings', 0, null, array( 'ok' => $ok ) );
 		return array( $ok, $ok ? __( 'Webhook registrado.', 'rpsga' ) : __( 'O Telegram recusou o registro: ', 'rpsga' ) . $resp );
 	}
+
+	public static function remove_webhook(): array {
+		list( $ok, $resp ) = self::api( 'deleteWebhook', array( 'drop_pending_updates' => false ) );
+		if ( $ok ) { RPSGA_Settings::set( 'telegram_webhook_secret', '' ); }
+		RPSGA_Audit::log( 'telegram_webhook_removed', 'settings', 0, null, array( 'ok' => $ok ) );
+		return array( $ok, $ok ? __( 'Webhook removido.', 'rpsga' ) : __( 'Não foi possível remover o webhook: ', 'rpsga' ) . $resp );
+	}
 }

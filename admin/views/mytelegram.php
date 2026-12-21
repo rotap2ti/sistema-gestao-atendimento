@@ -26,10 +26,12 @@ $bot    = RPSGA_Telegram::username();
 		</p></div>
 	<?php elseif ( 'unlinked' === $notice ) : ?>
 		<div class="notice notice-success"><p><?php esc_html_e( 'Telegram desvinculado.', 'rpsga' ); ?></p></div>
+	<?php elseif ( 'chat_saved' === $notice ) : ?><div class="notice notice-success"><p><?php esc_html_e( 'Chat ID salvo.', 'rpsga' ); ?></p></div>
 	<?php endif; ?>
 	<?php if ( '' !== $error ) : ?><div class="notice notice-error"><p><?php echo esc_html( $error ); ?></p></div><?php endif; ?>
 
 	<p><?php echo $linked ? esc_html__( 'Seu usuário está vinculado a um Telegram. Comandos: /guiche, /chamar, /rechamar, /iniciar, /finalizar, /ausente, /atual, /fila.', 'rpsga' ) : esc_html__( 'Seu usuário ainda não está vinculado. Gere um código e envie ao bot para operar o guichê pelo Telegram, com as mesmas permissões do painel.', 'rpsga' ); ?></p>
+	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="rpsga_mytelegram"><input type="hidden" name="op" value="chat_id"><?php wp_nonce_field( 'rpsga_mytelegram' ); ?><label for="rpsga_my_chat_id"><?php esc_html_e( 'Chat ID do Telegram', 'rpsga' ); ?></label> <input id="rpsga_my_chat_id" name="chat_id" type="text" inputmode="numeric" value="<?php echo esc_attr( RPSGA_Telegram_Staff::chat_id( $uid ) ); ?>"><p class="description"><?php esc_html_e( 'Vínculo manual, independente do usuário do bot. Deixe vazio para desvincular.', 'rpsga' ); ?></p><?php submit_button( __( 'Salvar Chat ID', 'rpsga' ), 'secondary', 'submit', false ); ?></form>
 	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;margin-right:8px">
 		<input type="hidden" name="action" value="rpsga_mytelegram"><input type="hidden" name="op" value="code">
 		<?php wp_nonce_field( 'rpsga_mytelegram' ); submit_button( $linked ? __( 'Gerar código para trocar de aparelho', 'rpsga' ) : __( 'Gerar código de vínculo', 'rpsga' ), 'primary', 'submit', false ); ?>

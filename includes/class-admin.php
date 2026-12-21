@@ -33,6 +33,9 @@ class RPSGA_Admin {
 		add_action( 'admin_post_rpsga_member_attendance', array( __CLASS__, 'handle_member_attendance' ) );
 		add_action( 'admin_post_rpsga_queue_rules_save', array( __CLASS__, 'handle_queue_rules_save' ) );
 		add_action( 'admin_post_rpsga_telegram_webhook', array( __CLASS__, 'handle_telegram_webhook' ) );
+		add_action( 'admin_post_rpsga_telegram_webhook_remove', array( __CLASS__, 'handle_telegram_webhook_remove' ) );
+		add_action( 'admin_post_rpsga_panel_settings_export', array( __CLASS__, 'handle_panel_settings_export' ) );
+		add_action( 'admin_post_rpsga_panel_settings_import', array( __CLASS__, 'handle_panel_settings_import' ) );
 		add_action( 'admin_post_rpsga_backup_create', array( __CLASS__, 'handle_backup_create' ) );
 		add_action( 'admin_post_rpsga_backup_download', array( __CLASS__, 'handle_backup_download' ) );
 		add_action( 'admin_post_rpsga_backup_delete', array( __CLASS__, 'handle_backup_delete' ) );
@@ -120,7 +123,7 @@ class RPSGA_Admin {
 
 	public static function assets( string $hook ): void {
 		if ( ! in_array( $hook, self::$hooks, true ) ) {
-			return;
+			if ( ! isset( self::$hooks['rpsga-configuration'] ) || self::$hooks['rpsga-configuration'] !== $hook ) { return; }
 		}
 
 		wp_enqueue_style( 'rpsga-admin', RPSGA_URL . 'admin/css/admin.css', array(), RPSGA_VERSION );
@@ -133,12 +136,12 @@ class RPSGA_Admin {
 			wp_enqueue_style( 'rpsga-dashboard', RPSGA_URL . 'assets/css/dashboard.css', array(), RPSGA_VERSION );
 		}
 
-		if ( in_array( $hook, array( self::$hooks['rpsga-units'], self::$hooks['rpsga-departments'], self::$hooks['rpsga-counters'], self::$hooks['rpsga-categories'], self::$hooks['rpsga-panels'], self::$hooks['rpsga-media'], self::$hooks['rpsga-messages'] ), true ) ) {
+		if ( $hook === ( self::$hooks['rpsga-configuration'] ?? '' ) || in_array( $hook, array( self::$hooks['rpsga-units'], self::$hooks['rpsga-departments'], self::$hooks['rpsga-counters'], self::$hooks['rpsga-categories'], self::$hooks['rpsga-panels'], self::$hooks['rpsga-media'], self::$hooks['rpsga-messages'] ), true ) ) {
 			wp_enqueue_media();
 			wp_enqueue_script( 'rpsga-settings', RPSGA_URL . 'admin/js/settings.js', array( 'jquery' ), RPSGA_VERSION, true );
 		}
 
-		if ( in_array( $hook, array( self::$hooks['rpsga-panels'], self::$hooks['rpsga-messages'] ), true ) ) {
+		if ( $hook === ( self::$hooks['rpsga-configuration'] ?? '' ) || in_array( $hook, array( self::$hooks['rpsga-panels'], self::$hooks['rpsga-messages'] ), true ) ) {
 			wp_enqueue_editor();
 		}
 
@@ -253,6 +256,26 @@ class RPSGA_Admin {
 		exit;
 	}
 
+	public static function handle_telegram_webhook_remove(): void {
+		self::guard( 'rpsga_manage_settings' ); check_admin_referer( 'rpsga_telegram_webhook_remove' );
+		list( $ok, $msg ) = RPSGA_Telegram::remove_webhook();
+		wp_safe_redirect( add_query_arg( array( 'page'=>'rpsga-settings','tab'=>'technical','tg'=>$ok?'ok':'err','tg_msg'=>rawurlencode($msg) ), admin_url('admin.php') ) ); exit;
+	}
+
+	public static function handle_panel_settings_export(): void {
+		self::guard( 'rpsga_manage_settings' ); check_admin_referer( 'rpsga_panel_settings_export' );
+		$out = array(); foreach ( RPSGA_Settings::definitions() as $key => $def ) { if ( 'panel' === $def[2] ) { $out[$key] = RPSGA_Settings::get($key); } }
+		nocache_headers(); header( 'Content-Type: application/json; charset=utf-8' ); header( 'Content-Disposition: attachment; filename=rpsga-panel-settings.json' ); echo wp_json_encode( $out, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE ); exit;
+	}
+
+	public static function handle_panel_settings_import(): void {
+		self::guard( 'rpsga_manage_settings' ); check_admin_referer( 'rpsga_panel_settings_import' );
+		$file = $_FILES['settings_file'] ?? array(); $data = ( ! empty($file['tmp_name']) && UPLOAD_ERR_OK === (int) $file['error'] ) ? json_decode( (string) file_get_contents( $file['tmp_name'] ), true ) : null;
+		if ( ! is_array($data) ) { self::back('rpsga-settings', array('tab'=>'panel','rpsga_error'=>rawurlencode( __( 'Arquivo JSON inválido.', 'rpsga' ) ))); }
+		foreach ( RPSGA_Settings::definitions() as $key => $def ) { if ( 'panel' === $def[2] && array_key_exists($key,$data) ) { RPSGA_Settings::set($key,$data[$key]); } }
+		self::back('rpsga-settings', array('tab'=>'panel','updated'=>'1'));
+	}
+
 	/**
 	 * Regras de fila por departamento: política da unidade, exige rpsga_manage_unit e escopo.
 	 */
@@ -348,6 +371,10 @@ class RPSGA_Admin {
 		if ( 'unlink' === $op ) {
 			RPSGA_Telegram_Staff::unlink( $uid );
 			self::back( 'rpsga-mytelegram', array( 'rpsga_notice' => 'unlinked' ) );
+		}
+		if ( 'chat_id' === $op ) {
+			$error = RPSGA_Telegram_Staff::set_chat_id( $uid, isset( $_POST['chat_id'] ) ? sanitize_text_field( wp_unslash( $_POST['chat_id'] ) ) : '' );
+			self::back( 'rpsga-mytelegram', $error ? array( 'rpsga_error' => rawurlencode( $error ) ) : array( 'rpsga_notice' => 'chat_saved' ) );
 		}
 		wp_die( esc_html__( 'Ação inválida.', 'rpsga' ), '', array( 'response' => 400 ) );
 	}
@@ -633,6 +660,8 @@ class RPSGA_Admin {
 		$depts    = isset( $_POST['departments'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['departments'] ) ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 		$counters = isset( $_POST['counters'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['counters'] ) ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 		RPSGA_Auth::save_scope( $user_id, $units, $depts, $counters );
+		$tg_error = RPSGA_Telegram_Staff::set_chat_id( $user_id, isset( $_POST['chat_id'] ) ? sanitize_text_field( wp_unslash( $_POST['chat_id'] ) ) : '' );
+		if ( $tg_error ) { self::back( 'rpsga-attendants', array( 'rpsga_mode' => 'edit', 'user_id' => $user_id, 'rpsga_error' => rawurlencode( $tg_error ) ) ); }
 
 		self::back( 'rpsga-attendants', array( 'rpsga_notice' => 'saved' ) );
 	}

@@ -22,6 +22,7 @@ if ( ! isset( $tabs[ $current ] ) ) {
 }
 $updated     = isset( $_GET['updated'] );
 $purge_error = isset( $_GET['purge_error'] );
+$page_error = RPSGA_Admin::consume_error();
 // phpcs:enable
 
 $labels = array(
@@ -121,6 +122,7 @@ $labels = array(
 	<?php if ( $purge_error ) : ?>
 		<div class="notice notice-error"><p><?php esc_html_e( 'Confirmação incorreta. Nada foi removido.', 'rpsga' ); ?></p></div>
 	<?php endif; ?>
+	<?php if ( $page_error ) : ?><div class="notice notice-error"><p><?php echo esc_html( $page_error ); ?></p></div><?php endif; ?>
 
 	<h2 class="nav-tab-wrapper">
 		<?php foreach ( $tabs as $slug => $title ) : ?>
@@ -230,6 +232,11 @@ $labels = array(
 		</table>
 		<?php submit_button( __( 'Salvar configurações', 'rpsga' ) ); ?>
 	</form>
+	<?php if ( 'panel' === $current ) : ?>
+		<hr><h2><?php esc_html_e( 'Importar e exportar configurações do painel', 'rpsga' ); ?></h2>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block"><?php wp_nonce_field( 'rpsga_panel_settings_export' ); ?><input type="hidden" name="action" value="rpsga_panel_settings_export"><?php submit_button( __( 'Exportar configurações', 'rpsga' ), 'secondary', 'submit', false ); ?></form>
+		<form method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;margin-left:8px"><?php wp_nonce_field( 'rpsga_panel_settings_import' ); ?><input type="hidden" name="action" value="rpsga_panel_settings_import"><input type="file" name="settings_file" accept="application/json,.json" required><?php submit_button( __( 'Importar configurações', 'rpsga' ), 'secondary', 'submit', false ); ?></form>
+	<?php endif; ?>
 
 	<?php if ( 'technical' === $current ) : ?>
 		<?php
@@ -251,6 +258,7 @@ $labels = array(
 			<?php wp_nonce_field( 'rpsga_telegram_webhook' ); ?>
 			<?php submit_button( __( 'Registrar webhook no Telegram', 'rpsga' ), 'secondary', 'submit', false ); ?>
 		</form>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;margin-left:8px"><input type="hidden" name="action" value="rpsga_telegram_webhook_remove"><?php wp_nonce_field( 'rpsga_telegram_webhook_remove' ); ?><?php submit_button( __( 'Remover webhook do Telegram', 'rpsga' ), 'secondary', 'submit', false ); ?></form>
 	<?php endif; ?>
 
 	<?php if ( 'technical' === $current && RPSGA_Permissions::can( 'rpsga_manage_all' ) ) : ?>
