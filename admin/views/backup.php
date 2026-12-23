@@ -71,7 +71,7 @@ $kinds   = array(
 				<td><?php echo esc_html( wp_date( 'd/m/Y H:i', $f['time'] ) ); ?></td>
 				<td><?php echo esc_html( size_format( $f['size'] ) ); ?></td>
 				<td>
-					<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=rpsga_backup_download&file=' . rawurlencode( $f['name'] ) ), 'rpsga_backup_download_' . $f['name'] ) ); ?>"><?php esc_html_e( 'Baixar', 'rpsga' ); ?></a> |
+					<a href="<?php echo esc_url( wp_nonce_url( add_query_arg( array( 'action' => 'rpsga_backup_download', 'file' => $f['name'] ), admin_url( 'admin-post.php' ) ), 'rpsga_backup_download_' . $f['name'] ) ); ?>"><?php esc_html_e( 'Baixar', 'rpsga' ); ?></a> |
 					<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=rpsga_backup_delete&file=' . rawurlencode( $f['name'] ) ), 'rpsga_backup_delete_' . $f['name'] ) ); ?>" onclick="return confirm('<?php echo esc_js( __( 'Excluir este backup?', 'rpsga' ) ); ?>');"><?php esc_html_e( 'Excluir', 'rpsga' ); ?></a>
 				</td>
 			</tr>
@@ -94,7 +94,7 @@ $kinds   = array(
 				</select>
 			</label>
 		</p>
-		<p><label><?php esc_html_e( 'Arquivo de backup (.jsonl ou .jsonl.gz):', 'rpsga' ); ?> <input type="file" name="backup_file" accept=".jsonl,.gz"></label></p>
+		<p><label><?php esc_html_e( 'Arquivo de backup (.zip, .jsonl ou .jsonl.gz):', 'rpsga' ); ?> <input type="file" name="backup_file" accept=".zip,.jsonl,.gz"></label></p>
 		<p><label><?php esc_html_e( 'Digite RESTAURAR para confirmar:', 'rpsga' ); ?> <input type="text" name="confirm_text" autocomplete="off" placeholder="RESTAURAR" class="small-text"></label></p>
 		<?php submit_button( __( 'Restaurar', 'rpsga' ), 'delete', 'submit', false ); ?>
 	</form>

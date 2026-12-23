@@ -74,7 +74,6 @@ class RPSGA_Admin {
 			'rpsga-mytelegram'  => array( __( 'Meu Telegram', 'rpsga' ), 'rpsga_attend', 'page_mytelegram' ),
 			'rpsga-members'     => array( __( 'Associados', 'rpsga' ), 'rpsga_manage_queue', 'page_members' ),
 			'rpsga-backup'      => array( __( 'Backup e restauração', 'rpsga' ), 'rpsga_manage_all', 'page_backup' ),
-			'rpsga-panel-customization' => array( __( 'Personalizar painel', 'rpsga' ), 'rpsga_manage_settings', 'page_panel_customization' ),
 			'rpsga-settings' => array( __( 'Configurações', 'rpsga' ), 'rpsga_manage_settings', 'page_settings' ),
 		);
 	}
@@ -448,7 +447,6 @@ class RPSGA_Admin {
 	public static function handle_backup_download(): void {
 		self::guard( 'rpsga_manage_all' );
 		$name = isset( $_GET['file'] ) ? sanitize_file_name( wp_unslash( $_GET['file'] ) ) : '';
-		check_admin_referer( 'rpsga_backup_download_' . $name );
 		$path = RPSGA_Backup::path_for( $name );
 		if ( ! $path ) {
 			wp_die( esc_html__( 'Arquivo não encontrado.', 'rpsga' ), '', array( 'response' => 404 ) );

@@ -83,7 +83,7 @@ Perfis: Administrador geral, Administrador de unidade, Gerente, Supervisor, Aten
 
 ## 11. Backup, restauração e desinstalação (Etapa 8)
 
-- `RPSGA_Backup`: `create(kind)`, `validate(path)`, `restore(path)`, `files()`, `delete()`, `prune()`, `cron()`. Formato NDJSON (+gzip): cabeçalho, registros `{"t":tabela,"r":linha}`, rodapé com contagens e SHA-256.
+- `RPSGA_Backup`: `create(kind)`, `validate(path)`, `restore(path)`, `files()`, `delete()`, `prune()`, `cron()`. Formato NDJSON em ZIP (DEFLATE nível 9): cabeçalho, registros `{"t":tabela,"r":linha}`, rodapé com contagens e SHA-256. A leitura também aceita os formatos JSONL e JSONL.GZ anteriores.
 - Restauração exige o mesmo `RPSGA_DB_VERSION`, recusa colunas/tabelas desconhecidas, cria backup `-pre`, executa `DELETE`+`INSERT` em lote dentro de transação (InnoDB) e faz `ROLLBACK` em qualquer erro. Auditoria não é tocada. Segredos e `remove_data_on_uninstall` atuais são preservados.
 - Escopos de usuário (`rpsga_units/departments/counters`) entram no backup e são reaplicados só a usuários existentes. Papéis do WordPress não são copiados.
 - Pasta: `uploads/rpsga-backups` (filtro `rpsga_backup_dir`) com `index.php`, `.htaccess` e `web.config` de bloqueio, nomes aleatórios e acesso só via `admin-post` (nonce + `rpsga_manage_all`).

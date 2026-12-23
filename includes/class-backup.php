@@ -2,7 +2,7 @@
 /**
  * Backup e restauração dos dados do plugin.
  *
- * Formato: NDJSON (uma linha JSON por registro), opcionalmente compactado em gzip.
+ * Formato: NDJSON (uma linha JSON por registro), armazenado em ZIP com compressão 9.
  *   linha 1  : cabeçalho (versões, prefixo, data)
  *   linhas   : {"t":"tabela","r":{...}}  e  {"t":"@usermeta","r":{...}}
  *   última   : rodapé com contagem por tabela e SHA-256 de todo o conteúdo anterior
@@ -25,7 +25,7 @@ class RPSGA_Backup {
 	public const CONFIRM_TEXT  = 'RESTAURAR';
 	public const CRON_HOOK     = 'rpsga_daily_maintenance';
 	private const CHUNK        = 1000;
-	private const FILE_PATTERN = '/^rpsga-backup-\d{8}-\d{6}-[a-f0-9]{12}(-auto|-pre)?\.jsonl(\.gz)?$/';
+	private const FILE_PATTERN = '/^rpsga-backup-\d{8}-\d{6}-[a-f0-9]{12}(-auto|-pre)?\.(?:zip|jsonl(?:\.gz)?)$/';
 
 	/** Tabelas gravadas na restauração (a auditoria fica de fora de propósito). */
 	private static function restorable(): array {
@@ -142,18 +142,21 @@ class RPSGA_Backup {
 			return array( null, __( 'Não foi possível gravar na pasta de backups.', 'rpsga' ), array() );
 		}
 
-		$gz     = function_exists( 'gzopen' );
+		if ( ! class_exists( 'ZipArchive' ) ) {
+			return array( null, __( 'A extensão ZIP do PHP é necessária para criar backups.', 'rpsga' ), array() );
+		}
 		$suffix = 'manual' === $kind ? '' : ( 'auto' === $kind ? '-auto' : '-pre' );
-		$name   = 'rpsga-backup-' . gmdate( 'Ymd-His' ) . '-' . substr( bin2hex( random_bytes( 8 ) ), 0, 12 ) . $suffix . ( $gz ? '.jsonl.gz' : '.jsonl' );
+		$name   = 'rpsga-backup-' . gmdate( 'Ymd-His' ) . '-' . substr( bin2hex( random_bytes( 8 ) ), 0, 12 ) . $suffix . '.zip';
 		$path   = self::dir() . '/' . $name;
 		$tmp    = $path . '.part';
+		$data   = $path . '.jsonl.part';
 
-		$fh = $gz ? gzopen( $tmp, 'wb6' ) : fopen( $tmp, 'wb' );
+		$fh = fopen( $data, 'wb' );
 		if ( ! $fh ) {
 			return array( null, __( 'Não foi possível criar o arquivo de backup.', 'rpsga' ), array() );
 		}
-		$write = static function ( string $line ) use ( $fh, $gz ) {
-			return $gz ? gzwrite( $fh, $line ) : fwrite( $fh, $line ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		$write = static function ( string $line ) use ( $fh ) {
+			return fwrite( $fh, $line ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 		};
 		$hash  = hash_init( 'sha256' );
 		$emit  = static function ( array $row ) use ( $write, $hash ) {
@@ -218,12 +221,21 @@ class RPSGA_Backup {
 
 		$footer = wp_json_encode( array( '_end' => true, 'counts' => $counts, 'sha256' => hash_final( $hash ) ) ) . "\n";
 		$ok     = false !== $write( $footer ) && $ok;
-		$gz ? gzclose( $fh ) : fclose( $fh ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		fclose( $fh ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 
-		if ( ! $ok || ! rename( $tmp, $path ) ) {
+		$zip = new ZipArchive();
+		$zip_ok = false;
+		if ( $ok && true === $zip->open( $tmp, ZipArchive::CREATE | ZipArchive::OVERWRITE ) ) {
+			$entry = preg_replace( '/\.zip$/', '.jsonl', $name );
+			$zip_ok = $zip->addFile( $data, $entry ) && $zip->setCompressionName( $entry, ZipArchive::CM_DEFLATE, 9 );
+			$zip_ok = $zip->close() && $zip_ok;
+		}
+		if ( ! $zip_ok || ! rename( $tmp, $path ) ) {
 			@unlink( $tmp ); // phpcs:ignore
+			@unlink( $data ); // phpcs:ignore
 			return array( null, __( 'Falha ao gravar o backup (disco cheio ou sem permissão).', 'rpsga' ), $counts );
 		}
+		@unlink( $data ); // phpcs:ignore
 		@chmod( $path, 0640 ); // phpcs:ignore
 
 		RPSGA_Audit::log( 'backup_created', 'backup', 0, null, array( 'file' => $name, 'kind' => $kind, 'rows' => array_sum( $counts ) ) );
@@ -253,6 +265,23 @@ class RPSGA_Backup {
 		fclose( $fh ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 		if ( "\x1f\x8b" === $magic ) {
 			return function_exists( 'gzopen' ) ? gzopen( $path, 'rb' ) : null;
+		}
+		if ( "PK" === $magic ) {
+			if ( ! class_exists( 'ZipArchive' ) ) { return null; }
+			$zip = new ZipArchive();
+			if ( true !== $zip->open( $path ) || 1 !== $zip->numFiles ) { return null; }
+			$stream = $zip->getStream( $zip->getNameIndex( 0 ) );
+			$tmp_stream = tmpfile();
+			if ( ! $stream || ! $tmp_stream || false === stream_copy_to_stream( $stream, $tmp_stream ) ) {
+				if ( $stream ) { fclose( $stream ); }
+				if ( $tmp_stream ) { fclose( $tmp_stream ); }
+				$zip->close();
+				return null;
+			}
+			fclose( $stream );
+			$zip->close();
+			rewind( $tmp_stream );
+			return $tmp_stream;
 		}
 		return fopen( $path, 'rb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 	}
