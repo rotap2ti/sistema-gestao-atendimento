@@ -191,12 +191,17 @@ class RPSGA_Members {
 
 	public static function set_attendance( int $id, string $month, bool $present, int $user_id ): ?string {
 		global $wpdb;
-		if ( ! self::find( $id ) || ! preg_match( '/^\\d{4}-(0[1-9]|1[0-2])$/', $month ) ) {
+		if ( ! self::find( $id ) || ! preg_match( '/^\\d{4}-(0[1-9]|1[0-2])(?:-(0[1-9]|[12]\\d|3[01]))?$/', $month ) ) {
 			return __( 'Associado ou mês inválido.', 'rpsga' );
 		}
 		$table = RPSGA_Database::table( 'member_attendance' );
 		$result = $wpdb->replace( $table, array( 'member_id' => $id, 'meeting_month' => $month, 'present' => $present ? 1 : 0, 'marked_by' => $user_id, 'updated_at' => current_time( 'mysql' ) ), array( '%d', '%s', '%d', '%d', '%s' ) );
 		return false === $result ? __( 'Não foi possível registrar a presença.', 'rpsga' ) : null;
+	}
+
+	/** Marca o associado presente na data local do WordPress. */
+	public static function mark_present_today( int $id, int $user_id = 0 ): ?string {
+		return self::set_attendance( $id, current_time( 'Y-m-d' ), true, $user_id );
 	}
 
 	/* ---------- Gravação ---------- */
@@ -395,6 +400,33 @@ class RPSGA_Members {
 			return array( null, __( 'Cadastro inativo. Procure a secretaria.', 'rpsga' ) );
 		}
 		return array( $m, null );
+	}
+
+	/** Localiza um associado ativo pelo CPF ou pelo número, sem exigir ambos. */
+	public static function authenticate_identifier( string $identifier, string $who = '' ): array {
+		if ( RPSGA_Throttle::blocked( 'member_auth', 8, 600, $who ) ) {
+			return array( null, __( 'Muitas tentativas. Aguarde alguns minutos.', 'rpsga' ) );
+		}
+		$value = trim( sanitize_text_field( $identifier ) );
+		$digits = self::digits( $value );
+		$m = 11 === strlen( $digits ) ? self::find_by_cpf( $digits ) : self::find_by_number( self::clean_number( $value ) );
+		if ( ! $m ) {
+			RPSGA_Throttle::hit( 'member_auth', 8, 600, $who );
+			return array( null, __( 'Associado não encontrado.', 'rpsga' ) );
+		}
+		if ( 'active' !== $m->status ) {
+			return array( null, __( 'Cadastro inativo. Procure a secretaria.', 'rpsga' ) );
+		}
+		return array( $m, null );
+	}
+
+	public static function find_by_cpf( string $cpf ): ?object {
+		global $wpdb;
+		$digits = self::digits( $cpf );
+		if ( 11 !== strlen( $digits ) ) { return null; }
+		$t = self::table();
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$t} WHERE cpf_hash = %s", self::cpf_hash( $digits ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL
+		return $row ?: null;
 	}
 
 	/**

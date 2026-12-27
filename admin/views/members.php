@@ -18,8 +18,8 @@ $notice = isset( $_GET['rpsga_notice'] ) ? sanitize_key( wp_unslash( $_GET['rpsg
 
 $notices = array(
 	'created'    => __( 'Associado cadastrado.', 'rpsga' ),
-	'present'    => __( 'Presença registrada para este mês.', 'rpsga' ),
-	'absent'     => __( 'Ausência registrada para este mês.', 'rpsga' ),
+	'present'    => __( 'Presença registrada para hoje.', 'rpsga' ),
+	'absent'     => __( 'Ausência registrada para hoje.', 'rpsga' ),
 	'updated'    => __( 'Cadastro atualizado.', 'rpsga' ),
 	'activate'   => __( 'Cadastro ativado.', 'rpsga' ),
 	'deactivate' => __( 'Cadastro desativado.', 'rpsga' ),
@@ -28,7 +28,7 @@ $notices = array(
 );
 $per    = 30;
 $res    = RPSGA_Members::query( $search, $f_stat, $paged, $per );
-$attendance = RPSGA_Members::attendance_map( array_map( static fn( $row ) => (int) $row->id, $res['rows'] ), current_time( 'Y-m' ) );
+$attendance = RPSGA_Members::attendance_map( array_map( static fn( $row ) => (int) $row->id, $res['rows'] ), current_time( 'Y-m-d' ) );
 $m      = $edit ? RPSGA_Members::find( $edit ) : null;
 $cur    = $m ? RPSGA_Members::reveal( $m ) : null;
 $can_del = RPSGA_Permissions::can( 'rpsga_manage_all' );
@@ -96,7 +96,7 @@ $v = static function ( string $k ) use ( $cur ): string {
 					<?php foreach ( array( 1 => __( 'Presente', 'rpsga' ), 0 => __( 'Ausente', 'rpsga' ) ) as $flag => $label ) : ?>
 					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block">
 						<input type="hidden" name="action" value="rpsga_member_attendance"><input type="hidden" name="id" value="<?php echo $id; ?>"><input type="hidden" name="present" value="<?php echo (int) $flag; ?>"><?php wp_nonce_field( 'rpsga_member_attendance_' . $id ); ?>
-						<button type="submit" class="button button-small" <?php disabled( null !== $month_attendance && $month_attendance === (bool) $flag ); ?>><?php echo esc_html( $label ); ?></button>
+						<button type="submit" class="button button-small" <?php disabled( 0 === $flag && null !== $month_attendance && false === $month_attendance ); ?>><?php echo esc_html( $label ); ?></button>
 					</form>
 					<?php endforeach; ?>
 					<br>

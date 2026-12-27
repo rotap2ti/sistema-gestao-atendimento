@@ -109,9 +109,9 @@
 		var kids = [];
 		if (opts.logo_url) { kids.push(h('img', { src: opts.logo_url, class: 'rpsga-logo', alt: '' })); }
 		if (opts.institution) { kids.push(h('h1', { class: 'rpsga-title', text: opts.institution })); }
-		if (opts.checkin && !state.dept && !state.checkin) {
+		if (opts.appointment_hidden !== true && !state.dept && !state.checkin) {
 			kids.push(h('div', { class: 'mt-3' }, [
-				h('button', { type: 'button', class: 'btn btn-lg btn-outline-primary', onclick: function () { state.checkin = true; render(); }, text: 'Tenho agendamento' })
+				h('button', { type: 'button', class: 'btn btn-lg btn-outline-primary', onclick: function () { state.checkin = true; render(); }, text: 'Atendimento agendado' })
 			]));
 		}
 		if (opts.members && !state.dept && !state.checkin && !state.mflow) {
@@ -271,45 +271,25 @@
 		return o;
 	}
 
-	// Identificação do associado: nº de associado e, em seguida, CPF (nada é guardado no totem; só um token de 5 min).
+	// Identificação por CPF ou número de associado (nada é guardado no totem; só um token de 5 min).
 	function memberScreen() {
 		function idle() { clearTimeout(timer); timer = setTimeout(reset, 90000); }
 		var msg = h('div', { class: 'text-danger text-center mt-2', role: 'alert' });
 		idle();
-		if (state.mflow === 'number') {
-			var num = h('input', { type: 'text', class: 'form-control form-control-lg text-center text-uppercase', maxlength: '30', autocomplete: 'off', 'aria-label': 'Número de associado', placeholder: 'Nº DE ASSOCIADO' });
-			num.addEventListener('input', function () { num.value = num.value.toUpperCase().replace(/[^A-Z0-9._\-\/]/g, ''); idle(); });
-			root.appendChild(h('h2', { class: 'text-center mb-3', text: 'Qual é o seu número de associado?' }));
-			root.appendChild(h('div', { class: 'rpsga-name' }, [num]));
-			root.appendChild(keypad(num, ['1234567890', 'QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM', '-./'], function () { idle(); }));
-			root.appendChild(msg);
-			root.appendChild(h('div', { class: 'text-center mt-4' }, [
-				bigButton('Continuar', function () {
-					if (!num.value.trim()) { msg.textContent = 'Informe o número de associado.'; return; }
-					state.mnum = num.value.trim(); state.mflow = 'cpf'; render();
-				}),
-				back('Voltar', function () { clearTimeout(timer); state.mflow = null; render(); })
-			]));
-			return;
-		}
-		var cpf = h('input', { type: 'text', inputmode: 'numeric', class: 'form-control form-control-lg text-center', maxlength: '14', autocomplete: 'off', 'aria-label': 'CPF', placeholder: '000.000.000-00' });
-		function fix() { cpf.value = maskCpf(cpf.value); idle(); }
-		cpf.addEventListener('input', fix);
-		var go = bigButton('Confirmar', function () {
-			if (cpf.value.replace(/\D/g, '').length !== 11) { msg.textContent = 'Digite os 11 números do CPF.'; return; }
+		var identifier = h('input', { type: 'text', class: 'form-control form-control-lg text-center text-uppercase', maxlength: '30', autocomplete: 'off', 'aria-label': 'CPF ou número de associado', placeholder: 'CPF OU Nº DE ASSOCIADO' });
+		identifier.addEventListener('input', function () { identifier.value = identifier.value.toUpperCase().replace(/[^A-Z0-9._\-\/]/g, ''); idle(); });
+		var go = bigButton('Continuar', function () {
+			if (!identifier.value.trim()) { msg.textContent = 'Informe o CPF ou número de associado.'; return; }
 			go.disabled = true; msg.textContent = '';
-			api('totem/member', 'POST', { member_number: state.mnum, cpf: cpf.value }).then(function (m) {
-				state.member = m; state.mflow = null; state.mnum = ''; render();
-			}, function (e) { go.disabled = false; cpf.value = ''; msg.textContent = e.message; });
+			api('totem/member', 'POST', { identifier: identifier.value.trim() }).then(function (m) {
+				state.member = m; state.mflow = null; render();
+			}, function (e) { go.disabled = false; identifier.value = ''; msg.textContent = e.message; });
 		});
-		root.appendChild(h('h2', { class: 'text-center mb-3', text: 'Digite o seu CPF' }));
-		root.appendChild(h('div', { class: 'rpsga-name' }, [cpf]));
-		root.appendChild(keypad(cpf, ['123', '456', '789', '0'], fix));
+		root.appendChild(h('h2', { class: 'text-center mb-3', text: 'Digite seu CPF ou número de associado' }));
+		root.appendChild(h('div', { class: 'rpsga-name' }, [identifier]));
+		root.appendChild(keypad(identifier, ['1234567890', 'QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM', '-./'], function () { idle(); }));
 		root.appendChild(msg);
-		root.appendChild(h('div', { class: 'text-center mt-4' }, [
-			go,
-			back('Voltar', function () { clearTimeout(timer); state.mflow = 'number'; render(); })
-		]));
+		root.appendChild(h('div', { class: 'text-center mt-4' }, [go, back('Voltar', function () { clearTimeout(timer); state.mflow = null; render(); })]));
 	}
 
 	function issue(name) {

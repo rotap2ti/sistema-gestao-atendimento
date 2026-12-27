@@ -183,6 +183,7 @@ class RPSGA_Telegram_Bot {
 		}
 		$active = RPSGA_Members::active_ticket( (int) $mem->id );
 		if ( $active ) {
+			RPSGA_Members::mark_present_today( (int) $mem->id );
 			self::reply( $chat_id, sprintf( /* translators: %s: ticket code */ __( 'Você já tem a senha %s ativa. Use /minhasenha para ver a posição.', 'rpsga' ), $active->code ) );
 			return;
 		}
@@ -246,6 +247,7 @@ class RPSGA_Telegram_Bot {
 			self::reply( $chat_id, (string) $err );
 			return;
 		}
+		RPSGA_Members::mark_present_today( (int) $mem->id );
 		RPSGA_Telegram::link( (int) $t->id, $chat_id ); // avisos de "faltam N" e de chamada pelo fluxo existente.
 		RPSGA_Audit::log( 'member_checkin', 'ticket', (int) $t->id, null, array( 'canal' => 'telegram', 'numero' => $mem->member_number ), (int) $t->unit_id );
 		RPSGA_Realtime::notify( (int) $t->unit_id, (int) $t->queue_department_id );

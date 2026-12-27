@@ -80,14 +80,14 @@ class RPSGA_API {
 
 		$logo_id = (int) RPSGA_Settings::get( 'logo_id' );
 
-		return rest_ensure_response(
+		$response = rest_ensure_response(
 			array(
 				'units'          => $units,
 				'categories'     => $categories,
 				'welcome_html'   => wp_kses_post( (string) RPSGA_Settings::get( 'totem_welcome_html' ) ),
 				'return_seconds' => max( 3, (int) RPSGA_Settings::get( 'totem_return_seconds' ) ),
 				'print'          => '1' === (string) RPSGA_Settings::get( 'totem_print' ),
-				'checkin'        => '1' === (string) RPSGA_Settings::get( 'appointment_totem' ),
+				'appointment_hidden' => '1' === (string) RPSGA_Settings::get( 'appointment_totem' ),
 				'print_mode'     => 'escpos' === (string) RPSGA_Settings::get( 'ticket_print_mode' ) ? 'escpos' : 'browser',
 				'serial_baud'    => (int) RPSGA_Settings::get( 'ticket_serial_baud' ),
 				'ask_name'       => '1' === (string) RPSGA_Settings::get( 'totem_ask_name' ),
@@ -97,6 +97,8 @@ class RPSGA_API {
 				'institution'    => (string) RPSGA_Settings::get( 'institution_name' ),
 			)
 		);
+		$response->header( 'Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0' );
+		return $response;
 	}
 
 	/**
@@ -118,17 +120,18 @@ class RPSGA_API {
 	}
 
 	/**
-	 * Identifica o associado no totem (nº de associado + CPF) e devolve um token curto para a emissão.
+	 * Identifica o associado no totem por CPF ou número e devolve um token curto para a emissão.
 	 */
 	public static function totem_member( $request ) {
 		if ( '1' !== (string) RPSGA_Settings::get( 'totem_members' ) ) {
 			return self::error( __( 'Identificação de associado indisponível neste totem.', 'rpsga' ), 403 );
 		}
-		list( $m, $err ) = RPSGA_Members::authenticate( (string) $request->get_param( 'member_number' ), (string) $request->get_param( 'cpf' ) );
+		list( $m, $err ) = RPSGA_Members::authenticate_identifier( (string) $request->get_param( 'identifier' ) );
 		if ( ! $m ) {
 			return self::error( (string) $err, 404 );
 		}
-		return rest_ensure_response(
+		RPSGA_Members::mark_present_today( (int) $m->id );
+		$response = rest_ensure_response(
 			array(
 				'token'      => RPSGA_Members::totem_token( (int) $m->id ),
 				'first_name' => RPSGA_Members::first_name( (string) $m->full_name ),
@@ -136,6 +139,8 @@ class RPSGA_API {
 				'telegram'   => '' !== (string) $m->telegram_enc,
 			)
 		);
+		$response->header( 'Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0' );
+		return $response;
 	}
 
 	public static function totem_issue( $request ) {
@@ -168,6 +173,7 @@ class RPSGA_API {
 		}
 		$extra = array();
 		if ( $member ) {
+			RPSGA_Members::mark_present_today( (int) $member->id );
 			$tg = '' !== (string) $member->telegram_enc ? RPSGA_Crypto::decrypt( (string) $member->telegram_enc ) : '';
 			if ( '' !== $tg && RPSGA_Telegram::enabled() ) {
 				list( , $link_err ) = RPSGA_Telegram::link( (int) $ticket->id, $tg );
@@ -194,7 +200,7 @@ class RPSGA_API {
 	 * Confirma a chegada de uma pessoa com agendamento (código de 8 caracteres) e emite a senha.
 	 */
 	public static function totem_checkin( $request ) {
-		if ( '1' !== (string) RPSGA_Settings::get( 'appointment_totem' ) ) {
+		if ( '1' === (string) RPSGA_Settings::get( 'appointment_totem' ) ) {
 			return self::error( __( 'Confirmação de agendamento indisponível neste totem.', 'rpsga' ), 403 );
 		}
 		if ( RPSGA_Throttle::blocked( 'checkin', 15, 300 ) ) {

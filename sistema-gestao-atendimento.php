@@ -18,8 +18,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'RPSGA_VERSION', '0.16.0' );
-define( 'RPSGA_DB_VERSION', '1.9.0' );
+define( 'RPSGA_VERSION', '0.17.0' );
+define( 'RPSGA_DB_VERSION', '1.10.0' );
 define( 'RPSGA_MIN_PHP', '8.2' );
 define( 'RPSGA_MIN_WP', '6.0' );
 define( 'RPSGA_FILE', __FILE__ );

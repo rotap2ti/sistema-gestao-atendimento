@@ -428,7 +428,23 @@ class RPSGA_Admin {
 		$id = isset( $_POST['id'] ) ? absint( $_POST['id'] ) : 0;
 		$present = isset( $_POST['present'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['present'] ) );
 		check_admin_referer( 'rpsga_member_attendance_' . $id );
-		$err = RPSGA_Members::set_attendance( $id, current_time( 'Y-m' ), $present, get_current_user_id() );
+		$err = RPSGA_Members::set_attendance( $id, current_time( 'Y-m-d' ), $present, get_current_user_id() );
+		if ( $present && ! $err ) {
+			$ticket = RPSGA_Members::active_ticket( $id );
+			if ( ! $ticket ) {
+				self::back( 'rpsga-members', array( 'rpsga_error' => rawurlencode( __( 'Presença registrada, mas este associado não tem uma senha ativa hoje para imprimir.', 'rpsga' ) ) ) );
+			}
+			if ( ! RPSGA_Auth::can_unit( get_current_user_id(), (int) $ticket->unit_id ) || ! RPSGA_Auth::can_department( get_current_user_id(), (int) $ticket->department_id ) ) {
+				self::back( 'rpsga-members', array( 'rpsga_error' => rawurlencode( __( 'Presença registrada, mas você não tem acesso à unidade ou ao departamento desta senha.', 'rpsga' ) ) ) );
+			}
+			$r = RPSGA_Receipt::build( $ticket, false );
+			RPSGA_Audit::log( 'ticket_reprinted', 'ticket', (int) $ticket->id, null, array( 'format' => 'html', 'source' => 'member_presence' ), (int) $ticket->unit_id );
+			nocache_headers();
+			header( 'X-Content-Type-Options: nosniff' );
+			header( 'Content-Type: text/html; charset=utf-8' );
+			include RPSGA_PATH . 'admin/views/receipt.php';
+			exit;
+		}
 		self::back( 'rpsga-members', $err ? array( 'rpsga_error' => rawurlencode( $err ) ) : array( 'rpsga_notice' => $present ? 'present' : 'absent' ) );
 	}
 
