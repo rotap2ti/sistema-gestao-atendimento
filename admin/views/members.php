@@ -28,9 +28,13 @@ $notices = array(
 );
 $per    = 30;
 $res    = RPSGA_Members::query( $search, $f_stat, $paged, $per );
-$attendance = RPSGA_Members::attendance_map( array_map( static fn( $row ) => (int) $row->id, $res['rows'] ), current_time( 'Y-m-d' ) );
+$member_ids = array_map( static fn( $row ) => (int) $row->id, $res['rows'] );
+$attendance = RPSGA_Members::attendance_map( $member_ids, current_time( 'Y-m-d' ) );
+$active_tickets = RPSGA_Members::active_tickets_map( $member_ids );
 $m      = $edit ? RPSGA_Members::find( $edit ) : null;
 $cur    = $m ? RPSGA_Members::reveal( $m ) : null;
+$member_categories = RPSGA_Categories::all( array( 'status' => 'active' ), 'name ASC' );
+$category_map = RPSGA_Categories::map();
 $can_del = RPSGA_Permissions::can( 'rpsga_manage_all' );
 $link   = static function ( string $op, int $id ): string {
 	return wp_nonce_url( add_query_arg( array( 'action' => 'rpsga_member_action', 'op' => $op, 'id' => $id ), admin_url( 'admin-post.php' ) ), 'rpsga_member_' . $op . '_' . $id );
@@ -54,6 +58,7 @@ $v = static function ( string $k ) use ( $cur ): string {
 		<?php wp_nonce_field( 'rpsga_member_save' ); ?>
 		<table class="form-table"><tbody>
 			<tr><th><label for="m_num"><?php esc_html_e( 'Nº de associado *', 'rpsga' ); ?></label></th><td><input type="text" id="m_num" name="member_number" value="<?php echo esc_attr( $v( 'member_number' ) ); ?>" maxlength="30" required class="regular-text" autocomplete="off"></td></tr>
+			<tr><th><label for="m_category"><?php esc_html_e( 'Categoria do associado *', 'rpsga' ); ?></label></th><td><select id="m_category" name="category_id" required><option value=""><?php esc_html_e( 'Selecione uma categoria', 'rpsga' ); ?></option><?php foreach ( $member_categories as $category ) : ?><option value="<?php echo (int) $category->id; ?>" <?php selected( $cur ? (int) $cur->category_id : 0, (int) $category->id ); ?>><?php echo esc_html( $category->name ); ?></option><?php endforeach; ?></select><p class="description"><?php esc_html_e( 'No totem, associados identificados recebem automaticamente a categoria selecionada.', 'rpsga' ); ?></p></td></tr>
 			<tr><th><label for="m_name"><?php esc_html_e( 'Nome completo *', 'rpsga' ); ?></label></th><td><input type="text" id="m_name" name="full_name" value="<?php echo esc_attr( $v( 'full_name' ) ); ?>" maxlength="190" required class="regular-text" autocomplete="off">
 				<p class="description"><?php esc_html_e( 'No painel aparecem somente o primeiro nome e a senha, e apenas se o associado permitir.', 'rpsga' ); ?></p></td></tr>
 			<tr><th><label for="m_addr"><?php esc_html_e( 'Endereço', 'rpsga' ); ?></label></th><td><textarea id="m_addr" name="address" rows="2" maxlength="300" class="large-text"><?php echo esc_textarea( $v( 'address' ) ); ?></textarea></td></tr>
@@ -80,14 +85,15 @@ $v = static function ( string $k ) use ( $cur ): string {
 		<noscript><?php submit_button( __( 'Buscar', 'rpsga' ), 'secondary', '', false ); ?></noscript>
 	</form>
 	<table class="widefat striped">
-		<thead><tr><th><?php esc_html_e( 'Nº', 'rpsga' ); ?></th><th><?php esc_html_e( 'Nome', 'rpsga' ); ?></th><th><?php esc_html_e( 'CPF', 'rpsga' ); ?></th><th><?php esc_html_e( 'Telegram', 'rpsga' ); ?></th><th><?php esc_html_e( 'Painel', 'rpsga' ); ?></th><th><?php esc_html_e( 'Situação', 'rpsga' ); ?></th><th><?php esc_html_e( 'Ações', 'rpsga' ); ?></th></tr></thead>
+		<thead><tr><th><?php esc_html_e( 'Nº', 'rpsga' ); ?></th><th><?php esc_html_e( 'Nome', 'rpsga' ); ?></th><th><?php esc_html_e( 'Categoria', 'rpsga' ); ?></th><th><?php esc_html_e( 'CPF', 'rpsga' ); ?></th><th><?php esc_html_e( 'Telegram', 'rpsga' ); ?></th><th><?php esc_html_e( 'Painel', 'rpsga' ); ?></th><th><?php esc_html_e( 'Situação', 'rpsga' ); ?></th><th><?php esc_html_e( 'Ações', 'rpsga' ); ?></th></tr></thead>
 		<tbody>
-		<?php if ( ! $res['rows'] ) : ?><tr><td colspan="7"><?php esc_html_e( 'Nenhum associado encontrado.', 'rpsga' ); ?></td></tr><?php endif; ?>
+		<?php if ( ! $res['rows'] ) : ?><tr><td colspan="8"><?php esc_html_e( 'Nenhum associado encontrado.', 'rpsga' ); ?></td></tr><?php endif; ?>
 		<?php foreach ( $res['rows'] as $r ) : ?>
-			<?php $id = (int) $r->id; $month_attendance = $attendance[ $id ] ?? null; ?>
+			<?php $id = (int) $r->id; $month_attendance = $attendance[ $id ] ?? null; $active_ticket = $active_tickets[ $id ] ?? null; ?>
 			<tr>
 				<td><code><?php echo esc_html( $r->member_number ); ?></code></td>
 				<td><?php echo esc_html( $r->full_name ); ?></td>
+				<td><?php echo esc_html( $category_map[ (int) $r->category_id ] ?? '—' ); ?></td>
 				<td><?php echo esc_html( RPSGA_Members::mask_cpf( RPSGA_Crypto::decrypt( (string) $r->cpf_enc ) ) ); ?></td>
 				<td><?php echo '' !== (string) $r->telegram_enc ? esc_html__( 'Vinculado', 'rpsga' ) : '—'; ?></td>
 				<td><?php echo (int) $r->show_name ? esc_html__( 'Primeiro nome', 'rpsga' ) : esc_html__( 'Só a senha', 'rpsga' ); ?></td>
@@ -96,7 +102,7 @@ $v = static function ( string $k ) use ( $cur ): string {
 					<?php foreach ( array( 1 => __( 'Presente', 'rpsga' ), 0 => __( 'Ausente', 'rpsga' ) ) as $flag => $label ) : ?>
 					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block">
 						<input type="hidden" name="action" value="rpsga_member_attendance"><input type="hidden" name="id" value="<?php echo $id; ?>"><input type="hidden" name="present" value="<?php echo (int) $flag; ?>"><?php wp_nonce_field( 'rpsga_member_attendance_' . $id ); ?>
-						<button type="submit" class="button button-small" <?php disabled( 0 === $flag && null !== $month_attendance && false === $month_attendance ); ?>><?php echo esc_html( $label ); ?></button>
+						<button type="submit" class="button button-small" <?php disabled( 0 === $flag && null !== $month_attendance && false === $month_attendance ); ?>><?php echo esc_html( 1 === $flag && $active_ticket ? sprintf( /* translators: %s: ticket code */ __( 'Senha %s', 'rpsga' ), $active_ticket->code ) : $label ); ?></button>
 					</form>
 					<?php endforeach; ?>
 					<br>
@@ -116,5 +122,4 @@ $v = static function ( string $k ) use ( $cur ): string {
 	}
 	?>
 </div>
-<style>.rpsga-member-dialog{width:min(760px,94vw);max-height:90vh;overflow:auto;border:0;border-radius:8px;padding:24px;box-shadow:0 8px 40px #0004}.rpsga-member-dialog::backdrop{background:#0008}.rpsga-dialog-close{float:right;font-size:24px}</style>
 <script>(function(){var d=document.getElementById('rpsga-member-dialog'),b=document.getElementById('rpsga-member-open');if(!d||!b)return;b.addEventListener('click',function(){d.showModal()});d.querySelector('.rpsga-dialog-close').addEventListener('click',function(){d.close()});<?php if ( $cur ) : ?>d.showModal();<?php endif; ?>var i=document.getElementById('rpsga-member-search'),f=i&&i.form,t;if(i){i.addEventListener('input',function(){clearTimeout(t);t=setTimeout(function(){f.submit()},450)})}})();</script>

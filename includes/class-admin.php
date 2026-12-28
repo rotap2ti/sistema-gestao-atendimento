@@ -389,6 +389,7 @@ class RPSGA_Admin {
 		$id   = isset( $_POST['id'] ) ? absint( $_POST['id'] ) : 0;
 		$data = array(
 			'member_number' => isset( $_POST['member_number'] ) ? sanitize_text_field( wp_unslash( $_POST['member_number'] ) ) : '',
+			'category_id'   => isset( $_POST['category_id'] ) ? absint( $_POST['category_id'] ) : 0,
 			'full_name'     => isset( $_POST['full_name'] ) ? sanitize_text_field( wp_unslash( $_POST['full_name'] ) ) : '',
 			'address'       => isset( $_POST['address'] ) ? sanitize_textarea_field( wp_unslash( $_POST['address'] ) ) : '',
 			'cpf'           => isset( $_POST['cpf'] ) ? sanitize_text_field( wp_unslash( $_POST['cpf'] ) ) : '',

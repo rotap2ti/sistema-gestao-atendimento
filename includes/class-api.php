@@ -130,10 +130,10 @@ class RPSGA_API {
 		if ( ! $m ) {
 			return self::error( (string) $err, 404 );
 		}
-		RPSGA_Members::mark_present_today( (int) $m->id );
 		$response = rest_ensure_response(
 			array(
 				'token'      => RPSGA_Members::totem_token( (int) $m->id ),
+				'category_id' => (int) $m->category_id,
 				'first_name' => RPSGA_Members::first_name( (string) $m->full_name ),
 				'show_name'  => (int) $m->show_name,
 				'telegram'   => '' !== (string) $m->telegram_enc,
@@ -161,9 +161,17 @@ class RPSGA_API {
 			if ( ! $member || 'active' !== $member->status ) {
 				return self::error( __( 'Identificação expirada. Informe seu nº de associado e CPF novamente.', 'rpsga' ), 401 );
 			}
+			if ( (int) $member->category_id > 0 ) {
+				$member_category = RPSGA_Categories::find( (int) $member->category_id );
+				if ( ! $member_category || 'active' !== $member_category->status ) {
+					return self::error( __( 'A categoria do associado está indisponível. Procure a secretaria.', 'rpsga' ), 409 );
+				}
+				$cat = (int) $member->category_id;
+			}
 			$name = (int) $member->show_name ? (string) $member->full_name : '';
 			if ( $open = RPSGA_Members::active_ticket( (int) $member->id ) ) {
-				return self::error( sprintf( /* translators: %s: ticket code */ __( 'Você já tem a senha %s ativa hoje.', 'rpsga' ), $open->code ), 409 );
+				$message = sprintf( /* translators: %s: ticket code */ __( 'Você já tem a senha %s ativa hoje.', 'rpsga' ), $open->code );
+				$message .= PHP_EOL . __('Caso precise novamente da senha impressa, solicite no Guichê.', 'rpsga' ); return self::error( $message, 409 );
 			}
 		}
 

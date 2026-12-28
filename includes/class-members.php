@@ -129,6 +129,7 @@ class RPSGA_Members {
 		return (object) array(
 			'id'            => (int) $m->id,
 			'member_number' => (string) $m->member_number,
+			'category_id'   => (int) $m->category_id,
 			'full_name'     => (string) $m->full_name,
 			'address'       => '' !== (string) $m->address_enc ? RPSGA_Crypto::decrypt( (string) $m->address_enc ) : '',
 			'cpf'           => RPSGA_Crypto::decrypt( (string) $m->cpf_enc ),
@@ -223,6 +224,11 @@ class RPSGA_Members {
 		if ( '' === $number ) {
 			return array( null, __( 'Informe o nº de associado (letras, números, ponto, hífen, barra; até 30 caracteres).', 'rpsga' ) );
 		}
+		$category_id = absint( $data['category_id'] ?? 0 );
+		$category = $category_id ? RPSGA_Categories::find( $category_id ) : null;
+		if ( ! $category || 'active' !== $category->status ) {
+			return array( null, __( 'Selecione uma categoria de atendimento ativa para o associado.', 'rpsga' ) );
+		}
 		$name = trim( (string) preg_replace( '/\s+/u', ' ', sanitize_text_field( (string) ( $data['full_name'] ?? '' ) ) ) );
 		if ( mb_strlen( $name ) < 3 ) {
 			return array( null, __( 'Informe o nome completo.', 'rpsga' ) );
@@ -265,6 +271,7 @@ class RPSGA_Members {
 		$now = current_time( 'mysql' );
 		$row = array(
 			'member_number' => $number,
+			'category_id'   => $category_id,
 			'full_name'     => $name,
 			'address_enc'   => '' !== $address ? RPSGA_Crypto::encrypt( $address ) : null,
 			'cpf_hash'      => self::cpf_hash( $cpf ),
@@ -281,7 +288,7 @@ class RPSGA_Members {
 		if ( $old ) {
 			$changed = array();
 			$prev    = self::reveal( $old );
-			foreach ( array( 'member_number' => $number, 'full_name' => $name, 'address' => $address, 'cpf' => $cpf, 'phone' => $phone, 'telegram_id' => $tg ) as $k => $v ) {
+			foreach ( array( 'member_number' => $number, 'category_id' => $category_id, 'full_name' => $name, 'address' => $address, 'cpf' => $cpf, 'phone' => $phone, 'telegram_id' => $tg ) as $k => $v ) {
 				if ( (string) $prev->$k !== (string) $v ) {
 					$changed[] = $k;
 				}
@@ -343,6 +350,23 @@ class RPSGA_Members {
 			)
 		);
 		return $row ?: null;
+	}
+
+	/** Senhas ativas de hoje, indexadas por associado. */
+	public static function active_tickets_map( array $member_ids ): array {
+		global $wpdb;
+		$ids = array_values( array_unique( array_filter( array_map( 'absint', $member_ids ) ) ) );
+		if ( ! $ids ) { return array(); }
+		$tix = RPSGA_Database::table( 'tickets' );
+		$marks = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
+		$sql = "SELECT * FROM {$tix} WHERE ticket_date = %s AND status IN ('waiting','called','in_progress') AND member_id IN ({$marks}) ORDER BY id DESC";
+		$rows = $wpdb->get_results( $wpdb->prepare( $sql, array_merge( array( current_time( 'Y-m-d' ) ), $ids ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$out = array();
+		foreach ( (array) $rows as $row ) {
+			$member_id = (int) $row->member_id;
+			if ( ! isset( $out[ $member_id ] ) ) { $out[ $member_id ] = $row; }
+		}
+		return $out;
 	}
 
 	public static function set_status( int $id, string $status ): ?string {

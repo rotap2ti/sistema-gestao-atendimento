@@ -60,7 +60,18 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 .sgp-start { position: fixed; right: 1vw; bottom: 11vh; z-index: 10; padding: 1vh 1.5vw; font-size: 2.2vh; border: 0; border-radius: .6vh; background: rgba(255, 255, 255, .85); color: #000; cursor: pointer; opacity: .9; }
 .sgp-start[hidden] { display: none; }
 
+/* Polished surfaces while keeping the layout and colors controlled by settings. */
+.sgp { background: radial-gradient(ellipse at 20% 0%, color-mix(in srgb, var(--accent) 9%, var(--bg)), var(--bg) 60%); }
+.sgp-header { box-shadow: 0 .45vh 1.4vh rgba(0, 0, 0, .12); z-index: 1; }
+.sgp-media, .sgp-calls { box-shadow: 0 .5vh 1.8vh rgba(0, 0, 0, .12); }
+.sgp-calls { border-left: 0; }
+.sgp-last { border-radius: max(.7vh, var(--frame-radius)); box-shadow: 0 .5vh 1.6vh rgba(0, 0, 0, .18); }
+.sgp-history li { border-bottom-color: color-mix(in srgb, var(--header-color) 14%, transparent); }
+.sgp-start { border-radius: 1.2vh; background: color-mix(in srgb, var(--header-bg) 88%, white); color: var(--header-color); box-shadow: 0 .5vh 1.5vh rgba(0,0,0,.22); font-weight: 650; transition: transform .15s ease, opacity .15s ease; }
+.sgp-start:hover { transform: translateY(-2px); opacity: 1; }
+
 /* Reforço visual da chamada: a borda da tela pisca por alguns segundos. */
 body.sgp-flash::after { content: ""; position: fixed; inset: 0; z-index: 9999; pointer-events: none; border: 2.2vh solid var(--accent, #ffcc00); animation: sgp-flash 0.7s ease-in-out 6; }
 @keyframes sgp-flash { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { body.sgp-flash::after { animation: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sgp-hero-code { animation: none; } .sgp-start { transition: none; } }

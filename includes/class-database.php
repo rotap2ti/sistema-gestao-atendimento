@@ -279,6 +279,7 @@ class RPSGA_Database {
 		$sql[] = "CREATE TABLE {$t('members')} (
 			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			member_number VARCHAR(30) NOT NULL,
+			category_id BIGINT UNSIGNED NULL,
 			full_name VARCHAR(190) NOT NULL,
 			address_enc TEXT NULL,
 			cpf_hash CHAR(64) NOT NULL,

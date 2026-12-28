@@ -195,6 +195,13 @@
 		}
 
 		if (!state.cat) {
+			if (state.member && Number(state.member.category_id) > 0) {
+				state.cat = opts.categories.find(function (category) { return Number(category.id) === Number(state.member.category_id); }) || null;
+				if (state.cat) { issue(''); return; }
+				root.appendChild(h('div', { class: 'alert alert-danger text-center', text: 'A categoria cadastrada para este associado está indisponível. Procure a secretaria.' }));
+				root.appendChild(back('Voltar', reset));
+				return;
+			}
 			root.appendChild(h('h2', { class: 'text-center mb-3', text: state.dept.name }));
 			root.appendChild(h('p', { class: 'text-center', text: 'Tipo de atendimento' }));
 			root.appendChild(grid(opts.categories.map(function (c) {
@@ -300,7 +307,7 @@
 			member_token: state.member ? state.member.token : ''
 		}).then(showResult).catch(function (e) {
 			clear();
-			root.appendChild(h('div', { class: 'alert alert-danger text-center fs-4', text: e.message }));
+			root.appendChild(h('div', { class: 'alert alert-danger text-center fs-4', style: 'white-space: pre-line', text: e.message }));
 			root.appendChild(h('div', { class: 'text-center' }, [back('Voltar ao início', reset)]));
 			timer = setTimeout(reset, opts.return_seconds * 1000);
 		});
